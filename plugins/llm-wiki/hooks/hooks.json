@@ -1,0 +1,57 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"${PLUGIN_ROOT}\" ] || exit 0; python3 \"${PLUGIN_ROOT}/hooks/session_start.py\"",
+            "commandWindows": "if not \"%PLUGIN_ROOT%\"==\"\" py -3 \"%PLUGIN_ROOT%\\hooks\\session_start.py\"",
+            "timeout": 10,
+            "statusMessage": "Loading LLM Wiki context"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"${PLUGIN_ROOT}\" ] || exit 0; python3 \"${PLUGIN_ROOT}/hooks/recall.py\" --client codex",
+            "commandWindows": "if not \"%PLUGIN_ROOT%\"==\"\" py -3 \"%PLUGIN_ROOT%\\hooks\\recall.py\" --client codex",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"${PLUGIN_ROOT}\" ] || exit 0; python3 \"${PLUGIN_ROOT}/hooks/stop_validate.py\"",
+            "commandWindows": "if not \"%PLUGIN_ROOT%\"==\"\" py -3 \"%PLUGIN_ROOT%\\hooks\\stop_validate.py\"",
+            "timeout": 30,
+            "statusMessage": "Checking LLM Wiki structure"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"${PLUGIN_ROOT}\" ] || exit 0; python3 \"${PLUGIN_ROOT}/hooks/wiki_usage.py\" --client codex",
+            "commandWindows": "if not \"%PLUGIN_ROOT%\"==\"\" py -3 \"%PLUGIN_ROOT%\\hooks\\wiki_usage.py\" --client codex",
+            "timeout": 3,
+            "async": true
+          }
+        ],
+        "matcher": "^mcp__.*__wiki_(info|list|search|read|sources|usage)$"
+      }
+    ]
+  }
+}

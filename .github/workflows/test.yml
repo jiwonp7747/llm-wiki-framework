@@ -1,0 +1,55 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: astral-sh/setup-uv@v6
+      - name: Install MCP runtime
+        run: uv sync --frozen --project plugins/llm-wiki --python "${{ matrix.python-version }}"
+      - name: Compile scripts
+        run: python -m compileall plugins/llm-wiki/skills/llm-wiki/scripts plugins/llm-wiki/hooks
+      - name: Run tests
+        run: uv run --frozen --project plugins/llm-wiki python -m unittest discover -s tests -v
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the remote server image (not pushed)
+        run: docker build -t llm-wiki-mcp:ci plugins/llm-wiki
+      - name: Refuse to start without a token, serve health with one
+        run: |
+          ! docker run --rm llm-wiki-mcp:ci
+          docker run -d --name wiki -p 8765:8765 -e LLM_WIKI_HTTP_TOKEN=ci-token-0123456789abcdef llm-wiki-mcp:ci
+          for i in $(seq 1 30); do curl -sf localhost:8765/healthz && break; sleep 1; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8765/api/catalog)" = 401
+          curl -sf -H 'Authorization: Bearer ci-token-0123456789abcdef' localhost:8765/api/catalog
+
+  dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: plugins/llm-wiki/dashboard/package-lock.json
+      - run: npm ci --prefix plugins/llm-wiki/dashboard
+      - run: npm run build --prefix plugins/llm-wiki/dashboard
+      - name: Verify bundled assets match source
+        run: git diff --exit-code -- plugins/llm-wiki/dashboard/dist

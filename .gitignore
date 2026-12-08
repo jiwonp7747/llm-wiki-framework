@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.idea/
+.vscode/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+.venv/
+node_modules/
+!plugins/llm-wiki/dashboard/dist/
+!plugins/llm-wiki/dashboard/dist/**
+.worktrees/
